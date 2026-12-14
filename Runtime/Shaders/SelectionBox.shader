@@ -17,6 +17,7 @@ Shader "MUD/SelectionBox/Rect"
         _DashSpeed ("Dash Speed", Float) = 24
         _DashDirection ("Dash Direction", Float) = 1
         _DashTimeSource ("Dash Time Source (0 scaled,1 unscaled,2 manual)", Float) = 1
+        _DashShape ("Dash Shape (0 basic,1 rounded)", Float) = 0
         _Mode ("Mode 0=fill 1=stroke 2=both", Float) = 2
     }
 
@@ -63,6 +64,7 @@ Shader "MUD/SelectionBox/Rect"
                 float _DashSpeed;
                 float _DashDirection;
                 float _DashTimeSource;
+                float _DashShape;
                 float _Mode;
             CBUFFER_END
 
@@ -142,7 +144,15 @@ Shader "MUD/SelectionBox/Rect"
 
                     float per = perimeterPos(p, halfSize);
                     float tt = fmod(per + phase + cycle * 1000.0, cycle);
-                    strokeMask *= step(tt, dashLen);
+                    float dashMask = step(tt, dashLen);
+                    if (_DashShape > 0.5)
+                    {
+                        float q = saturate(-d / strokeW);
+                        float k = 2.0 * q - 1.0;
+                        float ext = strokeW * 0.5 * sqrt(saturate(1.0 - k * k));
+                        dashMask = max(step(tt, dashLen + ext), step(cycle - tt, ext));
+                    }
+                    strokeMask *= dashMask;
                 }
 
                 // --- composite: stroke over fill, output straight alpha ---
@@ -204,4 +214,5 @@ Shader "MUD/SelectionBox/Rect"
         }
     }
 }
+
 
