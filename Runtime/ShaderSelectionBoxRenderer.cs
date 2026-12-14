@@ -87,20 +87,19 @@ namespace MUD.Modules.SelectionBox.Render.Shader
             float w = Mathf.Max(SelectionBoxRenderMath.MinSize, rect.width);
             float h = Mathf.Max(SelectionBoxRenderMath.MinSize, rect.height);
             var cam = targetCamera;
+            var boxTransform = boxRenderer.transform;
 
             if (_snapshot.Rect.Space == SelectionBoxSpace.WorldXZ)
             {
                 // quad mesh (local XY) rotated +90° about X to lie flat on world XZ; localX->X localY->Z
-                transform.position = new Vector3(rect.center.x, worldY + _layering.Outline.ZOffset, rect.center.y);
-                transform.rotation = Quaternion.Euler(90f, 0f, 0f);
-                transform.localScale = new Vector3(w, h, 1f);
+                boxTransform.position = new Vector3(rect.center.x, worldY + _layering.Outline.ZOffset, rect.center.y);
+                boxTransform.rotation = Quaternion.Euler(90f, 0f, 0f);
+                boxTransform.localScale = new Vector3(w, h, 1f);
                 _renderedSize = new Vector2(w, h);
-                _pixelsPerUnit = cam != null ? SelectionBoxRenderMath.PixelsPerUnitOnXZ(cam, transform.position) : 1f;
+                _pixelsPerUnit = SelectionBoxRenderMath.PixelsPerUnitOnXZ(cam, boxTransform.position);
             }
             else
             {
-                if (cam == null) return;
-
                 var bl = cam.ScreenToWorldPoint(new Vector3(rect.xMin, rect.yMin, screenDistance));
                 var tl = cam.ScreenToWorldPoint(new Vector3(rect.xMin, rect.yMax, screenDistance));
                 var tr = cam.ScreenToWorldPoint(new Vector3(rect.xMax, rect.yMax, screenDistance));
@@ -112,9 +111,9 @@ namespace MUD.Modules.SelectionBox.Render.Shader
                 float width = Mathf.Max(SelectionBoxRenderMath.MinSize, right.magnitude);
                 float height = Mathf.Max(SelectionBoxRenderMath.MinSize, up.magnitude);
 
-                transform.position = center;
-                transform.rotation = Quaternion.LookRotation(cam.transform.forward, up.sqrMagnitude > 1e-6f ? up.normalized : cam.transform.up);
-                transform.localScale = new Vector3(width, height, 1f);
+                boxTransform.position = center;
+                boxTransform.rotation = Quaternion.LookRotation(cam.transform.forward, up.sqrMagnitude > 1e-6f ? up.normalized : cam.transform.up);
+                boxTransform.localScale = new Vector3(width, height, 1f);
                 _renderedSize = new Vector2(width, height);
                 _pixelsPerUnit = SelectionBoxRenderMath.PixelsPerUnitFacingCamera(cam, center, screenDistance);
             }
