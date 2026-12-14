@@ -1,0 +1,18 @@
+{
+    "name": "MUD.Modules.SelectionBox.Render.Shader.Tests",
+    "rootNamespace": "MUD.Modules.SelectionBox.Render.Shader.Tests",
+    "references": [
+        "MUD.Modules.SelectionBox.Render.Shader",
+        "MUD.Modules.SelectionBox.Core",
+        "UnityEngine.TestRunner",
+        "UnityEditor.TestRunner"
+    ],
+    "includePlatforms": [ "Editor" ],
+    "excludePlatforms": [],
+    "overrideReferences": true,
+    "precompiledReferences": [ "nunit.framework.dll" ],
+    "autoReferenced": false,
+    "defineConstraints": [ "UNITY_INCLUDE_TESTS" ],
+    "versionDefines": [],
+    "noEngineReferences": false
+}
