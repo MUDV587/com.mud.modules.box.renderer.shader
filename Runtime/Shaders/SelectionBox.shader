@@ -9,6 +9,7 @@ Shader "MUD/SelectionBox/Rect"
         _FillEnabled ("Fill Enabled", Float) = 1
         _StrokeEnabled ("Stroke Enabled", Float) = 1
         _StrokeWidth ("Stroke Width (rect units)", Float) = 0.01
+        _StrokeOffset ("Stroke Offset (0 touch, - overlap, + gap)", Float) = 0
         _CornerRadius ("Corner Radius (rect units)", Float) = 0
         _RectSize ("Rect Size", Vector) = (1,1,0,0)
         _DashParams ("Dash Params (length,gap,offset,enabled)", Vector) = (0.1,0.1,0,0)
@@ -65,6 +66,7 @@ Shader "MUD/SelectionBox/Rect"
                 float _DashDirection;
                 float _DashTimeSource;
                 float _DashShape;
+                float _StrokeOffset;
                 float _Mode;
             CBUFFER_END
 
@@ -117,12 +119,14 @@ Shader "MUD/SelectionBox/Rect"
                 float aa = max(fwidth(d) * 1.5, 1e-5);
                 float inside = 1.0 - smoothstep(-aa, aa, d);
 
-                // --- fill ---
-                float fillMask = inside;
-                // --- inside stroke ring [d in (-strokeW, 0)] ---
                 float strokeW = max(_StrokeWidth, 0.00001);
+                // --- inside stroke ring [d in (-strokeW, 0)] ---
                 float ringInner = smoothstep(-strokeW - aa, -strokeW + aa, d);
                 float strokeMask = inside * ringInner;
+
+                // --- fill: edge sits at the stroke inner edge plus _StrokeOffset (0 touch, - overlap, + gap) ---
+                float fillEdge = _StrokeEnabled > 0.5 ? -(strokeW + _StrokeOffset) : 0.0;
+                float fillMask = inside * (1.0 - smoothstep(fillEdge - aa, fillEdge + aa, d));
 
                 // --- dashed / dotted (marching ants) along perimeter ---
                 if (_DashParams.w > 0.5 && strokeMask > 0.001)
@@ -214,5 +218,6 @@ Shader "MUD/SelectionBox/Rect"
         }
     }
 }
+
 
 

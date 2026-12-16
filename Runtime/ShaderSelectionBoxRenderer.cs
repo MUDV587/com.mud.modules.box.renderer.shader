@@ -27,7 +27,7 @@ namespace MUD.Modules.SelectionBox.Render.Shader
             SelectionBoxFeature.Fill | SelectionBoxFeature.Stroke |
             SelectionBoxFeature.CornerRadius | SelectionBoxFeature.DashedStroke |
             SelectionBoxFeature.AnimatedDash | SelectionBoxFeature.ScreenPixelStroke |
-            SelectionBoxFeature.WorldUnitStroke | SelectionBoxFeature.Layering | SelectionBoxFeature.DashShape;
+            SelectionBoxFeature.WorldUnitStroke | SelectionBoxFeature.Layering | SelectionBoxFeature.DashShape | SelectionBoxFeature.StrokeOffset;
 
         private SelectionBoxSnapshot _snapshot;
         private SelectionBoxLayering _layering = SelectionBoxLayering.Default;
@@ -132,4 +132,5 @@ namespace MUD.Modules.SelectionBox.Render.Shader
         }
     }
 }
+
 

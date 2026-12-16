@@ -24,7 +24,7 @@ namespace MUD.Modules.SelectionBox.Render.Shader.Tests
                     SelectionBoxFeature.AnimatedDash,
                     SelectionBoxFeature.ScreenPixelStroke,
                     SelectionBoxFeature.WorldUnitStroke,
-                    SelectionBoxFeature.Layering, SelectionBoxFeature.DashShape,
+                    SelectionBoxFeature.Layering, SelectionBoxFeature.StrokeOffset, SelectionBoxFeature.DashShape,
                 };
 
                 foreach (SelectionBoxFeature f in System.Enum.GetValues(typeof(SelectionBoxFeature)))
@@ -40,4 +40,5 @@ namespace MUD.Modules.SelectionBox.Render.Shader.Tests
         }
     }
 }
+
 
