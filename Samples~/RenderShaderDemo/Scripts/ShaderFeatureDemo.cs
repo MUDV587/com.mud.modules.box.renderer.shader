@@ -147,7 +147,7 @@ namespace MUD.Modules.SelectionBox.Samples.RenderShader {
                     Layering = SelectionBoxLayering.SplitByOrder(0, fillOrder, outlineOrder),
                 });
             }
-            UpdateStats();
+            UpdateStats();            RefreshDashRows();
         }
 
         void UpdateStats()
@@ -189,6 +189,19 @@ namespace MUD.Modules.SelectionBox.Samples.RenderShader {
             }
         }
 
+        void RefreshDashRows()
+        {
+            bool dashed = line != 0;
+            foreach (var row in rows)
+            {
+                if (row.key is not ("Dash" or "Gap" or "Anim" or "Speed" or "DashShape")) continue;
+                if (row.minus != null) row.minus.interactable = dashed;
+                if (row.plus != null) row.plus.interactable = dashed;
+                if (row.slider != null) row.slider.interactable = dashed;
+                if (row.options != null) foreach (var b in row.options) b.interactable = dashed;
+            }
+        }
+
         void SetDefaultRect()
         {
             if (space == SelectionBoxSpace.Screen)
@@ -205,4 +218,5 @@ namespace MUD.Modules.SelectionBox.Samples.RenderShader {
         }
     }
 }
+
 
