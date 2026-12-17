@@ -109,7 +109,7 @@ namespace MUD.Modules.SelectionBox.Samples.RenderShader {
                 case "StrokeW": BindNumeric(row, () => strokeW, v => strokeW = Mathf.Max(0.001f, v), StrokeStep); break;
                 case "Dash": BindNumeric(row, () => dash, v => dash = Mathf.Max(0.001f, v), DashStep); break;
                 case "Gap": BindNumeric(row, () => gap, v => gap = Mathf.Max(0.001f, v), DashStep); break;
-                case "Speed": BindNumeric(row, () => speed, v => speed = Mathf.Max(0f, v), SpeedStep); break;
+                case "Speed": BindNumeric(row, () => speed, v => speed = v, SpeedStep); break;
                 case "FillOrd": BindNumeric(row, () => fillOrder, v => fillOrder = Mathf.RoundToInt(v), 1f); break;
                 case "OutOrd": BindNumeric(row, () => outlineOrder, v => outlineOrder = Mathf.RoundToInt(v), 1f); break;
             }
@@ -218,5 +218,6 @@ namespace MUD.Modules.SelectionBox.Samples.RenderShader {
         }
     }
 }
+
 
 
