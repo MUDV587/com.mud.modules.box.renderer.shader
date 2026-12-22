@@ -22,7 +22,9 @@ jobs:
           fi
 
       - name: Pack UPM package
-        run: npm pack --pack-destination dist
+        run: |
+          mkdir -p dist
+          npm pack --pack-destination dist
 
       - name: Publish release
         uses: softprops/action-gh-release@v2
