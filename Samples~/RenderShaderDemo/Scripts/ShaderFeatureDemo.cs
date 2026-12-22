@@ -4,7 +4,7 @@ using UnityEngine;
 using UnityEngine.UI;
 using MUD.Modules.SelectionBox;
 using MUD.Modules.SelectionBox.Input.Legacy;
-using MUD.Modules.SelectionBox.Render.Shader;
+using MUD.Modules.SelectionBox.Renderer.Shader;
 
 namespace MUD.Modules.SelectionBox.Samples.RenderShader {
     [DisallowMultipleComponent]

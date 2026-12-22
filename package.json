@@ -1,7 +1,7 @@
 {
-  "name": "com.mud.modules.selectionbox.render.shader",
+  "name": "com.mud.modules.selectionbox.renderer.shader",
   "version": "0.1.0",
-  "displayName": "MUD.Modules.SelectionBox.Render.Shader",
+  "displayName": "MUD.Modules.SelectionBox.Renderer.Shader",
   "description": "Shader/Mesh-based SelectionBox renderer for Unity/URP. Supports world/screen rects, sprite layering, dashed stroke and dash animation.",
   "unity": "2022.3",
   "license": "MIT",
@@ -15,8 +15,8 @@
   },
   "samples": [
     {
-      "displayName": "MUD.Modules.SelectionBox.Render.Shader Demo",
-      "description": "Feature demo for MUD.Modules.SelectionBox.Render.Shader. Use with SelectionBox core driver/input/renderer setup.",
+      "displayName": "MUD.Modules.SelectionBox.Renderer.Shader Demo",
+      "description": "Feature demo for MUD.Modules.SelectionBox.Renderer.Shader. Use with SelectionBox core driver/input/renderer setup.",
       "path": "Samples~/RenderShaderDemo"
     }
   ]

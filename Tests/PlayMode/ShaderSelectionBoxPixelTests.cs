@@ -4,7 +4,7 @@ using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.TestTools;
 
-namespace MUD.Modules.SelectionBox.Render.Shader.Tests.PlayMode
+namespace MUD.Modules.SelectionBox.Renderer.Shader.Tests.PlayMode
 {
     public sealed class ShaderSelectionBoxPixelTests
     {

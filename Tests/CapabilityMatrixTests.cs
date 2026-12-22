@@ -3,7 +3,7 @@ using NUnit.Framework;
 using UnityEngine;
 using MUD.Modules.SelectionBox;
 
-namespace MUD.Modules.SelectionBox.Render.Shader.Tests
+namespace MUD.Modules.SelectionBox.Renderer.Shader.Tests
 {
     public sealed class CapabilityMatrixTests
     {

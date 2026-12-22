@@ -1,6 +1,6 @@
 using UnityEngine;
 
-namespace MUD.Modules.SelectionBox.Render.Shader
+namespace MUD.Modules.SelectionBox.Renderer.Shader
 {
     /// <summary>
     /// Single-pass shader renderer. One shared 4-vertex quad + one material + one draw call per box.

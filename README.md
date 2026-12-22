@@ -1,4 +1,4 @@
-# MUD.Modules.SelectionBox.Render.Shader
+# MUD.Modules.SelectionBox.Renderer.Shader
 
 Single-pass quad + material renderer. Fill and inside-stroke are composited in one fragment shader draw.
 

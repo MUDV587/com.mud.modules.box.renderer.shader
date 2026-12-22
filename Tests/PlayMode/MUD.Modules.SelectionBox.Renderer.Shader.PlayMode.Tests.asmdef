@@ -1,8 +1,8 @@
 {
-    "name": "MUD.Modules.SelectionBox.Render.Shader.PlayMode.Tests",
-    "rootNamespace": "MUD.Modules.SelectionBox.Render.Shader.Tests.PlayMode",
+    "name": "MUD.Modules.SelectionBox.Renderer.Shader.PlayMode.Tests",
+    "rootNamespace": "MUD.Modules.SelectionBox.Renderer.Shader.Tests.PlayMode",
     "references": [
-        "MUD.Modules.SelectionBox.Render.Shader",
+        "MUD.Modules.SelectionBox.Renderer.Shader",
         "MUD.Modules.SelectionBox.Core",
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner"
