@@ -14,11 +14,8 @@ Shader "MUD/SelectionBox/Rect"
         _RectSize ("Rect Size", Vector) = (1,1,0,0)
         _DashParams ("Dash Params (length,gap,offset,enabled)", Vector) = (0.1,0.1,0,0)
         _DashScale ("Dash Scale", Float) = 1
-        _DashAnimated ("Dash Animated", Float) = 0
-        _DashSpeed ("Dash Speed", Float) = 24
-        _DashDirection ("Dash Direction", Float) = 1
-        _DashTimeSource ("Dash Time Source (0 scaled,1 unscaled,2 manual)", Float) = 1
         _DashShape ("Dash Shape (0 basic,1 rounded)", Float) = 0
+        _LineMode ("Line Mode (0 solid,1 dashed,2 dotted,3 custom)", Float) = 0
         _Mode ("Mode 0=fill 1=stroke 2=both", Float) = 2
     }
 
@@ -47,6 +44,7 @@ Shader "MUD/SelectionBox/Rect"
             #pragma target 3.0
 
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+            #include "Packages/com.mud.modules.selectionbox.core/Runtime/Shaders/SelectionBoxOutline.cginc"
 
             struct Attributes { float4 positionOS : POSITION; float2 uv : TEXCOORD0; };
             struct Varyings { float4 positionHCS : SV_POSITION; float2 uv : TEXCOORD0; };
@@ -61,11 +59,8 @@ Shader "MUD/SelectionBox/Rect"
                 float4 _RectSize;
                 float4 _DashParams;
                 float _DashScale;
-                float _DashAnimated;
-                float _DashSpeed;
-                float _DashDirection;
-                float _DashTimeSource;
                 float _DashShape;
+                float _LineMode;
                 float _StrokeOffset;
                 float _Mode;
             CBUFFER_END
@@ -78,35 +73,7 @@ Shader "MUD/SelectionBox/Rect"
                 return output;
             }
 
-            // signed distance to a rounded rect centered at origin
-            float sdRoundRect(float2 p, float2 halfSize, float r)
-            {
-                float2 q = abs(p) - halfSize + r;
-                return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r;
-            }
-
-            // continuous perimeter coordinate, traversal: top -> right -> bottom(reversed) -> left
-            float perimeterPos(float2 p, float2 halfSize)
-            {
-                float w = halfSize.x * 2.0;
-                float h = halfSize.y * 2.0;
-                float2 local = p + halfSize;
-                float dl = local.x;
-                float dr = w - local.x;
-                float db = local.y;
-                float dt = h - local.y;
-                float m = min(min(dl, dr), min(db, dt));
-                const float eps = 1e-4;
-
-                bool onTop = (m >= dt - eps);
-                bool onRight = (m >= dr - eps);
-                bool onBottom = (m >= db - eps);
-
-                if (onTop) return local.x;                                  // 0..w
-                if (onRight) return w + (h - local.y);                      // w..w+h
-                if (onBottom) return w + h + (w - local.x);                 // w+h..w+h+w
-                return w + h + w + local.y;                                 // w+h+w..total
-            }
+            // signed distance / perimeter math lives in SelectionBoxOutline.cginc (shared by every backend)
 
             half4 frag(Varyings input) : SV_Target
             {
@@ -114,7 +81,7 @@ Shader "MUD/SelectionBox/Rect"
                 float2 halfSize = size * 0.5;
                 float2 p = (input.uv - 0.5) * size;
                 float r = clamp(_CornerRadius, 0.0, min(halfSize.x, halfSize.y));
-                float d = sdRoundRect(p, halfSize, r);
+                float d = SelectionBoxSdRoundRect(p, halfSize, r);
 
                 float aa = max(fwidth(d) * 1.5, 1e-5);
                 float inside = 1.0 - smoothstep(-aa, aa, d);
@@ -137,26 +104,40 @@ Shader "MUD/SelectionBox/Rect"
                     float cycle = dashLen + gapLen;
 
                     float phase = _DashParams.z;
-                    if (_DashAnimated > 0.5)
+                    float per = SelectionBoxPerimeterPos(p, halfSize, r);
+                    float u = per - phase;
+                    if (_LineMode > 1.5 && _LineMode < 2.5)
                     {
-                        float t;
-                        if (_DashTimeSource < 0.5) t = _Time.y;
-                        else if (_DashTimeSource < 1.5) t = _Time.y;
-                        else t = 0.0;
-                        phase += t * _DashSpeed * _DashDirection;
+                        float period = dashLen + gapLen;
+                        float x = u - round(u / period) * period;
+                        float dc = d + strokeW * 0.5;
+                        float dotDist = sqrt(x * x + dc * dc);
+                        float aaD = max(fwidth(dotDist), 1e-5);
+                        float radius = strokeW * 0.5;
+                        strokeMask *= 1.0 - smoothstep(radius - aaD, radius + aaD, dotDist);
                     }
-
-                    float per = perimeterPos(p, halfSize);
-                    float tt = fmod(per + phase + cycle * 1000.0, cycle);
-                    float dashMask = step(tt, dashLen);
-                    if (_DashShape > 0.5)
+                    else
                     {
-                        float q = saturate(-d / strokeW);
-                        float k = 2.0 * q - 1.0;
-                        float ext = strokeW * 0.5 * sqrt(saturate(1.0 - k * k));
-                        dashMask = max(step(tt, dashLen + ext), step(cycle - tt, ext));
+                        float tt = u - floor(u / cycle) * cycle;
+                        float aaS = max(fwidth(u), 1e-5);
+                        float dashMask = smoothstep(-aaS, aaS, tt) * smoothstep(-aaS, aaS, dashLen - tt);
+                        if (_DashShape > 0.5)
+                        {
+                            // Capsule SDF: exact round caps at both dash ends, wrap-safe and antialiased.
+                            float y = d + strokeW * 0.5;
+                            float x = 0.0;
+                            if (tt > dashLen)
+                            {
+                                float pastEnd = tt - dashLen;
+                                float toStart = cycle - tt;
+                                x = pastEnd <= toStart ? pastEnd : -toStart;
+                            }
+                            float capDist = sqrt(x * x + y * y);
+                            float aaC = max(fwidth(capDist), 1e-5);
+                            dashMask = max(dashMask, 1.0 - smoothstep(strokeW * 0.5 - aaC, strokeW * 0.5 + aaC, capDist));
+                        }
+                        strokeMask *= dashMask;
                     }
-                    strokeMask *= dashMask;
                 }
 
                 // --- composite: stroke over fill, output straight alpha ---
@@ -177,7 +158,7 @@ Shader "MUD/SelectionBox/Rect"
         }
     }
 
-    // Minimal Built-in Render Pipeline fallback (same math).
+    // Minimal Built-in Render Pipeline fallback: fill + stroke only (no dashes, offset or rounded corners).
     SubShader
     {
         Tags { "Queue"="Transparent" "RenderType"="Transparent" }
@@ -189,22 +170,21 @@ Shader "MUD/SelectionBox/Rect"
             #pragma vertex vert
             #pragma fragment frag
             #include "UnityCG.cginc"
+            #include "Packages/com.mud.modules.selectionbox.core/Runtime/Shaders/SelectionBoxOutline.cginc"
 
             struct appdata { float4 vertex:POSITION; float2 uv:TEXCOORD0; };
             struct v2f { float4 pos:SV_POSITION; float2 uv:TEXCOORD0; };
 
             half4 _FillColor; half4 _StrokeColor; float _FillEnabled; float _StrokeEnabled;
             float _StrokeWidth; float _CornerRadius; float4 _RectSize; float4 _DashParams;
-            float _DashScale; float _DashAnimated; float _DashSpeed; float _DashDirection; float _DashTimeSource; float _Mode;
+            float _Mode;
 
             v2f vert(appdata v){ v2f o; o.pos=UnityObjectToClipPos(v.vertex); o.uv=v.uv; return o; }
-
-            float sdRoundRect(float2 p, float2 h, float r){ float2 q=abs(p)-h+r; return length(max(q,0))+min(max(q.x,q.y),0)-r; }
 
             fixed4 frag(v2f i):SV_Target
             {
                 float2 size=max(_RectSize.xy,float2(0.0001,0.0001)); float2 h=size*0.5; float2 p=(i.uv-0.5)*size;
-                float r=clamp(_CornerRadius,0,min(h.x,h.y)); float d=sdRoundRect(p,h,r);
+                float r=clamp(_CornerRadius,0,min(h.x,h.y)); float d=SelectionBoxSdRoundRect(p,h,r);
                 float aa=max(fwidth(d)*1.5,1e-5); float inside=1-smoothstep(-aa,aa,d);
                 float fillMask=inside; float strokeW=max(_StrokeWidth,0.00001);
                 float strokeMask=inside*smoothstep(-strokeW-aa,-strokeW+aa,d);

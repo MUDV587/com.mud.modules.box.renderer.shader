@@ -26,20 +26,20 @@ Material:
     m_Ints: []
     m_Floats:
     - _CornerRadius: 0
-    - _DashAnimated: 1
+    - _DashAnimated: 0
     - _DashDirection: 1
     - _DashScale: 1
-    - _DashShape: 0
-    - _DashSpeed: 24
+    - _DashShape: 1
+    - _DashSpeed: 0.8
     - _DashTimeSource: 1
     - _FillEnabled: 1
     - _Mode: 2
     - _StrokeEnabled: 1
-    - _StrokeOffset: 0.00014814814
-    - _StrokeWidth: 0.044444446
+    - _StrokeOffset: 0
+    - _StrokeWidth: 0.05
     m_Colors:
-    - _DashParams: {r: 0.14814815, g: 0.05925926, b: 0, a: 1}
+    - _DashParams: {r: 0.3, g: 0.15, b: 3.4789069, a: 1}
     - _FillColor: {r: 0.27, g: 0.65, b: 0.35, a: 0.12}
-    - _RectSize: {r: 7.703704, g: 4.740741, b: 0, a: 0}
-    - _StrokeColor: {r: 0.9, g: 0.3, b: 0.3, a: 1}
+    - _RectSize: {r: 9.055058, g: 11.021767, b: 0, a: 0}
+    - _StrokeColor: {r: 0.16, g: 0.49, b: 0.23, a: 1}
   m_BuildTextureStacks: []
