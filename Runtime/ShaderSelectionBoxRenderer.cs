@@ -1,17 +1,17 @@
 using UnityEngine;
 
-namespace MUD.Modules.SelectionBox.Renderer.Shader
+namespace MUD.Modules.Box.Renderer.Shader
 {
     /// <summary>
     /// Single-pass shader renderer. One shared 4-vertex quad + one material + one draw call per box.
     /// Fill and inside-stroke are composited in the fragment shader. Renders in world space;
-    /// <see cref="SelectionBoxSpace.Screen"/> rects are projected to a camera-facing quad at <see cref="screenDistance"/>,
-    /// <see cref="SelectionBoxSpace.WorldXZ"/> rects are laid flat on the XZ ground plane at <see cref="worldY"/>.
+    /// <see cref="BoxSpace.Screen"/> rects are projected to a camera-facing quad at <see cref="screenDistance"/>,
+    /// <see cref="BoxSpace.WorldXZ"/> rects are laid flat on the XZ ground plane at <see cref="worldY"/>.
     /// Dash animation is advanced on the CPU (same rules as the ALINE/LineRenderer backends).
     /// </summary>
     [DisallowMultipleComponent]
     [AddComponentMenu("MUD/SelectionBox/Shader Selection Box Renderer")]
-    public sealed class ShaderSelectionBoxRenderer : MonoBehaviour, ISelectionBoxRenderer, IWorldRectCapable, IScreenOverlayCapable, ISpriteLayeredCapable, IStyleCapable, IDashAnimatedCapable
+    public sealed class ShaderSelectionBoxRenderer : MonoBehaviour, IBoxRenderer, IWorldRectCapable, IScreenOverlayCapable, ISpriteLayeredCapable, IStyleCapable, IDashAnimatedCapable
     {
         [Header("References")]
         [SerializeField] private Camera targetCamera;
@@ -22,15 +22,15 @@ namespace MUD.Modules.SelectionBox.Renderer.Shader
         [SerializeField] private float worldY = 0f;
         [SerializeField] private float screenDistance = 10f;
 
-        private const SelectionBoxFeature Features =
-            SelectionBoxFeature.Screen | SelectionBoxFeature.WorldXZ |
-            SelectionBoxFeature.Fill | SelectionBoxFeature.Stroke |
-            SelectionBoxFeature.CornerRadius | SelectionBoxFeature.DashedStroke |
-            SelectionBoxFeature.AnimatedDash | SelectionBoxFeature.ScreenPixelStroke |
-            SelectionBoxFeature.WorldUnitStroke | SelectionBoxFeature.Layering | SelectionBoxFeature.DashShape | SelectionBoxFeature.StrokeOffset;
+        private const BoxFeature Features =
+            BoxFeature.Screen | BoxFeature.WorldXZ |
+            BoxFeature.Fill | BoxFeature.Stroke |
+            BoxFeature.CornerRadius | BoxFeature.DashedStroke |
+            BoxFeature.AnimatedDash | BoxFeature.ScreenPixelStroke |
+            BoxFeature.WorldUnitStroke | BoxFeature.Layering | BoxFeature.DashShape | BoxFeature.StrokeOffset;
 
-        private SelectionBoxSnapshot _snapshot;
-        private SelectionBoxLayering _layering = SelectionBoxLayering.Default;
+        private BoxSnapshot _snapshot;
+        private BoxLayering _layering = BoxLayering.Default;
         private bool _visible;
         private float _animOffset;
         private Vector2 _renderedSize = Vector2.one;
@@ -38,7 +38,7 @@ namespace MUD.Modules.SelectionBox.Renderer.Shader
         private Material _runtimeMaterial;
         private Material _baseSharedMaterial;
         private bool _baseCaptured;
-        private SelectionBoxMaterial.Resolved _lastResolved;
+        private BoxMaterial.Resolved _lastResolved;
         private bool _materialApplied;
 
         private bool IsCurrentlyVisible => _visible && _snapshot.IsVisible;
@@ -47,7 +47,7 @@ namespace MUD.Modules.SelectionBox.Renderer.Shader
         public bool IsSupported => targetCamera != null && boxRenderer != null && ActiveMaterial != null
             && ActiveMaterial.shader != null && ActiveMaterial.shader.isSupported;
         public bool IsVisible => IsCurrentlyVisible;
-        public bool Supports(SelectionBoxFeature feature) => (Features & feature) == feature;
+        public bool Supports(BoxFeature feature) => (Features & feature) == feature;
 
         private void OnEnable()
         {
@@ -65,7 +65,7 @@ namespace MUD.Modules.SelectionBox.Renderer.Shader
         private void Update()
         {
             if (!IsCurrentlyVisible) return;
-            SelectionBoxRenderMath.AdvanceDash(ref _animOffset, _snapshot.Style);
+            BoxRenderMath.AdvanceDash(ref _animOffset, _snapshot.Style);
         }
 
         private void LateUpdate()
@@ -86,8 +86,8 @@ namespace MUD.Modules.SelectionBox.Renderer.Shader
                 targetCamera = canvas.worldCamera;
         }
 
-        public void SetLayering(SelectionBoxLayering layering) { _layering = layering; ApplyLayering(); }
-        public void SetStyle(SelectionBoxStyle style) { _snapshot.Style = style; if (IsCurrentlyVisible) ApplyMaterial(); }
+        public void SetLayering(BoxLayering layering) { _layering = layering; ApplyLayering(); }
+        public void SetStyle(BoxStyle style) { _snapshot.Style = style; if (IsCurrentlyVisible) ApplyMaterial(); }
 
         public void SetDashAnimation(bool enabled, float speed, float direction, DashTimeSource timeSource)
         {
@@ -100,7 +100,7 @@ namespace MUD.Modules.SelectionBox.Renderer.Shader
 
         public void SetVisible(bool visible) { _visible = visible; ApplyVisibility(); }
 
-        public void Apply(in SelectionBoxSnapshot snapshot)
+        public void Apply(in BoxSnapshot snapshot)
         {
             _snapshot = snapshot;
             _visible = snapshot.IsVisible;
@@ -146,30 +146,30 @@ namespace MUD.Modules.SelectionBox.Renderer.Shader
         private void UpdateTransform()
         {
             var rect = _snapshot.Rect.Rect;
-            float w = Mathf.Max(SelectionBoxRenderMath.MinSize, rect.width);
-            float h = Mathf.Max(SelectionBoxRenderMath.MinSize, rect.height);
+            float w = Mathf.Max(BoxRenderMath.MinSize, rect.width);
+            float h = Mathf.Max(BoxRenderMath.MinSize, rect.height);
             var cam = targetCamera;
             var boxTransform = boxRenderer.transform;
 
-            if (_snapshot.Rect.Space == SelectionBoxSpace.WorldXZ)
+            if (_snapshot.Rect.Space == BoxSpace.WorldXZ)
             {
                 // quad mesh (local XY) rotated +90° about X to lie flat on world XZ; localX->X localY->Z
                 boxTransform.position = new Vector3(rect.center.x, worldY + _layering.Outline.ZOffset, rect.center.y);
                 boxTransform.rotation = Quaternion.Euler(90f, 0f, 0f);
                 boxTransform.localScale = new Vector3(w, h, 1f);
                 _renderedSize = new Vector2(w, h);
-                _pixelsPerUnit = SelectionBoxRenderMath.PixelsPerUnitOnXZ(cam, boxTransform.position);
+                _pixelsPerUnit = BoxRenderMath.PixelsPerUnitOnXZ(cam, boxTransform.position);
             }
             else
             {
                 float dist = Mathf.Max(0.01f, screenDistance);
-                var quad = SelectionBoxQuad.FromScreenRect(cam, rect, dist);
+                var quad = BoxQuad.FromScreenRect(cam, rect, dist);
 
                 boxTransform.position = quad.Center;
                 boxTransform.rotation = quad.FacingRotation(cam);
                 boxTransform.localScale = new Vector3(quad.Width, quad.Height, 1f);
                 _renderedSize = new Vector2(quad.Width, quad.Height);
-                _pixelsPerUnit = SelectionBoxRenderMath.PixelsPerUnitFacingCamera(cam, quad.Center, dist);
+                _pixelsPerUnit = BoxRenderMath.PixelsPerUnitFacingCamera(cam, quad.Center, dist);
             }
         }
 
@@ -195,9 +195,9 @@ namespace MUD.Modules.SelectionBox.Renderer.Shader
                 _runtimeMaterial = new Material(boxMaterial) { name = boxMaterial.name + " (Instance)", hideFlags = HideFlags.HideAndDontSave };
                 boxRenderer.sharedMaterial = _runtimeMaterial;
             }
-            var resolved = SelectionBoxMaterial.Resolve(_snapshot.Style, _renderedSize, _pixelsPerUnit, _animOffset, _snapshot.Rect.Space == SelectionBoxSpace.Screen);
+            var resolved = BoxMaterial.Resolve(_snapshot.Style, _renderedSize, _pixelsPerUnit, _animOffset, _snapshot.Rect.Space == BoxSpace.Screen);
             if (_materialApplied && resolved.Equals(_lastResolved)) return;
-            SelectionBoxMaterial.Apply(_runtimeMaterial, resolved, 2f);
+            BoxMaterial.Apply(_runtimeMaterial, resolved, 2f);
             _lastResolved = resolved;
             _materialApplied = true;
         }

@@ -1,8 +1,8 @@
 {
-  "name": "MUD.Modules.SelectionBox.Renderer.Shader",
-  "rootNamespace": "MUD.Modules.SelectionBox.Renderer.Shader",
+  "name": "MUD.Modules.Box.Renderer.Shader",
+  "rootNamespace": "MUD.Modules.Box.Renderer.Shader",
   "references": [
-    "MUD.Modules.SelectionBox.Core"
+    "MUD.Modules.Box.Core"
   ],
   "includePlatforms": [],
   "excludePlatforms": [],

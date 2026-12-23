@@ -4,7 +4,7 @@ using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.TestTools;
 
-namespace MUD.Modules.SelectionBox.Renderer.Shader.Tests.PlayMode
+namespace MUD.Modules.Box.Renderer.Shader.Tests.PlayMode
 {
     public sealed class ShaderSelectionBoxPixelTests
     {
@@ -13,7 +13,7 @@ namespace MUD.Modules.SelectionBox.Renderer.Shader.Tests.PlayMode
         [UnityTest]
         public IEnumerator WorldXZ_Stroke_Renders_Pixels()
         {
-            var shader = UnityEngine.Shader.Find(SelectionBoxMaterial.ShaderName);
+            var shader = UnityEngine.Shader.Find(BoxMaterial.ShaderName);
             if (shader == null || !shader.isSupported) Assert.Ignore("MUD/SelectionBox/Rect shader required");
 
             var camGo = new GameObject("cam");
@@ -44,17 +44,17 @@ namespace MUD.Modules.SelectionBox.Renderer.Shader.Tests.PlayMode
             t.GetField("boxRenderer", PrivateInstance).SetValue(r, mr);
             t.GetField("boxMaterial", PrivateInstance).SetValue(r, mat);
 
-            var style = SelectionBoxStyle.DefaultWorld;
+            var style = BoxStyle.DefaultWorld;
             style.FillEnabled = false;
             style.StrokeColor = Color.white;
             style.StrokeWidth = 0.2f;
             style.StrokeSpace = StrokeSpace.WorldUnits;
-            style.LineMode = SelectionBoxLineMode.Solid;
-            r.Apply(new SelectionBoxSnapshot
+            style.LineMode = BoxLineMode.Solid;
+            r.Apply(new BoxSnapshot
             {
-                Rect = new SelectionBoxRectData { State = SelectionBoxState.Confirmed, Space = SelectionBoxSpace.WorldXZ, Rect = new Rect(-2f, -2f, 4f, 4f) },
+                Rect = new BoxRectData { State = BoxState.Confirmed, Space = BoxSpace.WorldXZ, Rect = new Rect(-2f, -2f, 4f, 4f) },
                 Style = style,
-                Layering = SelectionBoxLayering.Default,
+                Layering = BoxLayering.Default,
             });
 
             yield return null;

@@ -1,9 +1,9 @@
 {
-    "name": "MUD.Modules.SelectionBox.Renderer.Shader.Tests",
-    "rootNamespace": "MUD.Modules.SelectionBox.Renderer.Shader.Tests",
+    "name": "MUD.Modules.Box.Renderer.Shader.Tests",
+    "rootNamespace": "MUD.Modules.Box.Renderer.Shader.Tests",
     "references": [
-        "MUD.Modules.SelectionBox.Renderer.Shader",
-        "MUD.Modules.SelectionBox.Core",
+        "MUD.Modules.Box.Renderer.Shader",
+        "MUD.Modules.Box.Core",
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner"
     ],

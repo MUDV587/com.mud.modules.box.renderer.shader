@@ -44,7 +44,7 @@ Shader "MUD/SelectionBox/Rect"
             #pragma target 3.0
 
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
-            #include "Packages/com.mud.modules.selectionbox.core/Runtime/Shaders/SelectionBoxOutline.cginc"
+            #include "Packages/com.mud.modules.box.core/Runtime/Shaders/SelectionBoxOutline.cginc"
 
             struct Attributes { float4 positionOS : POSITION; float2 uv : TEXCOORD0; };
             struct Varyings { float4 positionHCS : SV_POSITION; float2 uv : TEXCOORD0; };
@@ -170,7 +170,7 @@ Shader "MUD/SelectionBox/Rect"
             #pragma vertex vert
             #pragma fragment frag
             #include "UnityCG.cginc"
-            #include "Packages/com.mud.modules.selectionbox.core/Runtime/Shaders/SelectionBoxOutline.cginc"
+            #include "Packages/com.mud.modules.box.core/Runtime/Shaders/SelectionBoxOutline.cginc"
 
             struct appdata { float4 vertex:POSITION; float2 uv:TEXCOORD0; };
             struct v2f { float4 pos:SV_POSITION; float2 uv:TEXCOORD0; };

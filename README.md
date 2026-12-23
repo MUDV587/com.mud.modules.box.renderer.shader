@@ -1,4 +1,4 @@
-# MUD.Modules.SelectionBox.Renderer.Shader
+# MUD.Modules.Box.Renderer.Shader
 
 Single-pass quad + material renderer. Fill and inside-stroke are composited in one fragment shader draw.
 
@@ -18,7 +18,7 @@ Single-pass quad + material renderer. Fill and inside-stroke are composited in o
 | `Dotted` | Yes | Dash length = stroke width, gap = 1.5 × stroke width (same as ALINE/LineRenderer). |
 | `DashShape` | Yes | `Basic` (flat) and `Rounded` (round caps). |
 | `StrokeOffset` | Yes | Fill edge offset from the stroke's inner edge. |
-| `AnimatedDash` | Yes | CPU-advanced via `SelectionBoxRenderMath.AdvanceDash`: `DeltaTime`, `UnscaledDeltaTime` or `Manual`; negative speed reverses. Phase comes from a shared clock, so all boxes animate in sync. |
+| `AnimatedDash` | Yes | CPU-advanced via `BoxRenderMath.AdvanceDash`: `DeltaTime`, `UnscaledDeltaTime` or `Manual`; negative speed reverses. Phase comes from a shared clock, so all boxes animate in sync. |
 | `Layering` | Partial | `Outline` sorting layer/order apply. `WorldXZ`: `Outline.ZOffset` shifts the whole box along Y (fill ZOffset is not separate). `Screen`: `ZOffset` and sorting do not apply. |
 
 ## Notes and limits
