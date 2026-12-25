@@ -44,19 +44,24 @@ namespace MUD.Modules.Box.Renderer.Shader
         private bool IsCurrentlyVisible => _visible && _snapshot.IsVisible;
         private Material ActiveMaterial => _runtimeMaterial != null ? _runtimeMaterial : boxMaterial;
 
-        public bool IsSupported => targetCamera != null && boxRenderer != null && ActiveMaterial != null
+        public bool IsSupported => ResolveCamera() != null && boxRenderer != null && ActiveMaterial != null
             && ActiveMaterial.shader != null && ActiveMaterial.shader.isSupported;
+
+        private Camera ResolveCamera()
+        {
+            if (targetCamera == null) targetCamera = Camera.main;
+            return targetCamera;
+        }
         public bool IsVisible => IsCurrentlyVisible;
         public bool Supports(BoxFeature feature) => (Features & feature) == feature;
 
         private void OnEnable()
         {
-            if (IsCurrentlyVisible && IsSupported)
-            {
-                UpdateTransform();
-                ApplyLayering();
-                ApplyMaterial();
-            }
+            ApplyVisibility();
+            if (!IsCurrentlyVisible || !IsSupported) return;
+            UpdateTransform();
+            ApplyLayering();
+            ApplyMaterial();
         }
 
         private void OnDisable() => Cleanup();
@@ -70,7 +75,9 @@ namespace MUD.Modules.Box.Renderer.Shader
 
         private void LateUpdate()
         {
-            if (!IsCurrentlyVisible || !IsSupported) return;
+            if (!IsCurrentlyVisible) return;
+            ApplyVisibility();
+            if (!IsSupported) return;
             UpdateTransform();
             ApplyLayering();
             ApplyMaterial();
@@ -148,7 +155,8 @@ namespace MUD.Modules.Box.Renderer.Shader
             var rect = _snapshot.Rect.Rect;
             float w = Mathf.Max(BoxRenderMath.MinSize, rect.width);
             float h = Mathf.Max(BoxRenderMath.MinSize, rect.height);
-            var cam = targetCamera;
+            var cam = ResolveCamera();
+            if (cam == null) return;
             var boxTransform = boxRenderer.transform;
 
             if (_snapshot.Rect.Space == BoxSpace.WorldXZ)

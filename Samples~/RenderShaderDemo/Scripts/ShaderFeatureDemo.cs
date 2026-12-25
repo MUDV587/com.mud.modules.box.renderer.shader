@@ -2,6 +2,7 @@ using System;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
+using UnityEngine.EventSystems;
 using MUD.Modules.SelectionBox;
 using MUD.Modules.Pointer.Input.Legacy;
 using MUD.Modules.Box.Renderer.Shader;
@@ -26,25 +27,39 @@ namespace MUD.Modules.SelectionBox.Samples.RenderShader {
             public Slider slider;
         }
 
-        [SerializeField] MonoBehaviour rendererBehaviour;
+        [Tooltip("状态文本（面板底部），显示渲染器、空间、输入模式与最近事件。")]
         [SerializeField] TMP_Text stats;
+        [Tooltip("参数面板的行列表（场景中静态搭建，键名对应 BindRow 分支）。")]
         [SerializeField] Row[] rows;
+        [Tooltip("选区驱动组件（Main Camera 上），负责输入源、控制器与实时预览渲染器。")]
         [SerializeField] SelectionBoxDriver driver;
+        [Tooltip("拖拽过程中的实时预览渲染器（Gameplay/SelectionBoxLive）。")]
         [SerializeField] ShaderSelectionBoxRenderer liveRenderer;
+        [Tooltip("已确认选区的 8 个渲染器（Gameplay/SelectionBoxes/Anchor_0..7），按槽位循环复用。")]
         [SerializeField] ShaderSelectionBoxRenderer[] anchoredRenderers;
-        [SerializeField] int maxAnchors = 8;
 
+        [Tooltip("相机引用（Main Camera），用于屏幕↔世界投影、输入换算与相机复位。")]
+        [SerializeField] Camera targetCamera;
+
+        [Tooltip("选区坐标空间：Screen（屏幕像素）或 WorldXZ（y=0 世界平面）。")]
         [SerializeField] BoxSpace space = BoxSpace.Screen;
+        [Tooltip("切回 Screen 空间时恢复的默认选区矩形（屏幕像素）。")]
         [SerializeField] float x = 420f, y = 240f, w = 520f, h = 320f;
+        [Tooltip("描边宽度、虚线线长/间隔、动画速度、圆角半径与描边内缩偏移（单位随空间变化）。")]
         [SerializeField] float strokeW = 2f, strokeOffset = 0f, dash = 8f, gap = 4f, speed = 24f, cornerRadius = 0f;
+        [Tooltip("填充颜色（alpha 为 0 时关闭填充）。")]
         [SerializeField] Color fillColor = new Color(0.27f, 0.65f, 0.35f, 0.12f);
+        [Tooltip("描边颜色（alpha 为 0 时关闭描边）。")]
         [SerializeField] Color strokeColor = new Color(0.16f, 0.49f, 0.23f, 1f);
+        [Tooltip("填充 / 描边 / 虚线动画开关。")]
         [SerializeField] bool fillOn = true, strokeOn = true, anim = false;
+        [Tooltip("线型（0 实线、1 虚线、2 点线）、虚线端点形状（0 Basic / 1 Rounded，或 DashShape 枚举）、填充/描边排序层。")]
         [SerializeField] int line = 0, fillOrder = -1, outlineOrder = 1;
+        [Tooltip("虚线端点形状（Basic / Rounded）。")]
         [SerializeField] DashShape dashShape = DashShape.Basic;
 
-        IBoxRenderer _renderer;
         int _anchorIndex;
+        string _lastEvent = "none";
         BoxRectData[] _anchorRects;
         BoxStyle _style;
         BoxLayering _layering;
@@ -56,23 +71,60 @@ namespace MUD.Modules.SelectionBox.Samples.RenderShader {
         float OffsetStep => space == BoxSpace.Screen ? 1f : 0.01f;
         float SpeedStep => space == BoxSpace.Screen ? 1f : 0.1f;
 
+        void Awake()
+        {
+            if (!ValidateReferences())
+            {
+                enabled = false;
+                return;
+            }
+            _anchorRects = new BoxRectData[anchoredRenderers.Length];
+            for (int i = 0; i < _anchorRects.Length; i++) _anchorRects[i] = BoxRectData.Hidden;
+            foreach (var row in rows) BindRow(row);
+        }
+
         void OnEnable()
         {
-            _renderer = rendererBehaviour as IBoxRenderer;
+            if (_anchorRects == null) return; // Awake 校验失败，错误已输出。
             if (driver != null)
             {
                 driver.SetInputSource(new LegacySelectionBoxInputSource());
-                driver.SetRenderer(liveRenderer != null ? (IBoxRenderer)liveRenderer : _renderer);
+                driver.SetRenderer(liveRenderer);
                 driver.Controller.Confirmed += OnAreaConfirmed;
             }
-            _anchorRects = new BoxRectData[anchoredRenderers?.Length ?? 0];
-            foreach (var row in rows) BindRow(row);
+            ClearAnchors();
+            _lastEvent = "none";
             Apply();
         }
 
         void OnDisable()
         {
-            if (driver != null) driver.Controller.Confirmed -= OnAreaConfirmed;
+            if (driver == null) return;
+            driver.Controller.Confirmed -= OnAreaConfirmed;
+            driver.Controller.Reset();
+            liveRenderer?.SetVisible(false);
+        }
+
+        bool ValidateReferences()
+        {
+            bool ok = true;
+            if (targetCamera == null) { Debug.LogError($"[{nameof(ShaderFeatureDemo)}] targetCamera is not assigned (Main Camera).", this); ok = false; }
+            if (driver == null) { Debug.LogError($"[{nameof(ShaderFeatureDemo)}] driver is not assigned (Main Camera).", this); ok = false; }
+            if (liveRenderer == null) { Debug.LogError($"[{nameof(ShaderFeatureDemo)}] liveRenderer is not assigned (Gameplay/SelectionBoxLive).", this); ok = false; }
+            if (anchoredRenderers == null || anchoredRenderers.Length == 0) { Debug.LogError($"[{nameof(ShaderFeatureDemo)}] anchoredRenderers is empty (Gameplay/SelectionBoxes).", this); ok = false; }
+            else foreach (var r in anchoredRenderers) if (r == null) { Debug.LogError($"[{nameof(ShaderFeatureDemo)}] anchoredRenderers contains an empty slot.", this); ok = false; }
+            if (rows == null || rows.Length == 0) { Debug.LogError($"[{nameof(ShaderFeatureDemo)}] rows is empty; the control panel is not wired.", this); ok = false; }
+            else foreach (var row in rows) if (row == null || string.IsNullOrEmpty(row.key)) { Debug.LogError($"[{nameof(ShaderFeatureDemo)}] rows contains an empty entry.", this); ok = false; }
+            if (stats == null) { Debug.LogError($"[{nameof(ShaderFeatureDemo)}] stats is not assigned.", this); ok = false; }
+            return ok;
+        }
+
+        void Update()
+        {
+            if (driver == null) return;
+            // Do not start a drag from the control panel.
+            bool overPanel = EventSystem.current != null && EventSystem.current.IsPointerOverGameObject();
+            driver.enabled = !overPanel || driver.Controller.IsDragging;
         }
 
         void BindRow(Row row)
@@ -173,14 +225,9 @@ namespace MUD.Modules.SelectionBox.Samples.RenderShader {
                 driver.Controller.Space = space;
                 driver.Controller.ScreenToWorldPoint = space == BoxSpace.WorldXZ ? ScreenToWorldXZ : null;
                 driver.ApplyStyle(style);
+                driver.SetLayering(_layering);
             }
 
-            _renderer?.Apply(new BoxSnapshot
-            {
-                Rect = new BoxRectData { Space = space, Rect = new Rect(x, y, w, h), State = BoxState.Confirmed },
-                Style = style,
-                Layering = _layering,
-            });
             if (_anchorRects != null)
                 for (int i = 0; i < _anchorRects.Length; i++) ApplyAnchor(i);
 
@@ -188,7 +235,7 @@ namespace MUD.Modules.SelectionBox.Samples.RenderShader {
         }
 
         Vector2? ScreenToWorldXZ(Vector2 screen)
-            => BoxRenderMath.TryScreenToWorldXZ(Camera.main, screen, 0f, out var xz) ? xz : null;
+            => BoxRenderMath.TryScreenToWorldXZ(targetCamera, screen, 0f, out var xz) ? xz : null;
 
         void ApplyAnchor(int index)
         {
@@ -205,12 +252,15 @@ namespace MUD.Modules.SelectionBox.Samples.RenderShader {
         void OnAreaConfirmed(BoxRectData rect)
         {
             if (anchoredRenderers == null || anchoredRenderers.Length == 0) return;
-            int count = Mathf.Clamp(maxAnchors, 0, anchoredRenderers.Length);
-            if (count == 0) return;
-            int slot = _anchorIndex % count;
+            int slot = _anchorIndex % anchoredRenderers.Length;
             _anchorRects[slot] = rect;
             ApplyAnchor(slot);
             _anchorIndex++;
+            // The anchor slot now owns the confirmed rect; reset the controller so the live
+            // drag preview hides and later style edits do not resurrect a duplicate box.
+            if (driver != null) driver.Controller.Reset();
+            _lastEvent = "confirmed";
+            UpdateStats();
         }
 
         void ClearAnchors()
@@ -222,12 +272,15 @@ namespace MUD.Modules.SelectionBox.Samples.RenderShader {
                 anchoredRenderers[i].SetVisible(false);
             }
             _anchorIndex = 0;
+            _lastEvent = "cleared";
+            if (driver != null) driver.Controller.Reset();
+            UpdateStats();
         }
 
         void UpdateStats()
         {
             if (stats != null)
-                stats.text = $"Renderer: {(_renderer != null ? _renderer.GetType().Name : "(none)")}\nSpace: {space}\nRect: {x:0.#},{y:0.#},{w:0.#},{h:0.#}\nLine: {(BoxLineMode)line} Anim:{anim}\nFillOrder:{fillOrder} OutlineOrder:{outlineOrder}";
+                stats.text = $"Renderer: {(liveRenderer != null ? liveRenderer.GetType().Name : "(none)")}\nSpace: {space}\nRect: {x:0.#},{y:0.#},{w:0.#},{h:0.#}\nLine: {(BoxLineMode)line} Anim:{anim}\nFillOrder:{fillOrder} OutlineOrder:{outlineOrder}\nLast: {_lastEvent}";
 
             foreach (var row in rows)
             {
@@ -278,11 +331,9 @@ namespace MUD.Modules.SelectionBox.Samples.RenderShader {
 
         void PositionCameraFor(BoxSpace space)
         {
-            var cam = Camera.main;
-            if (cam != null)
-                cam.transform.SetPositionAndRotation(
-                    space == BoxSpace.WorldXZ ? new Vector3(0f, 20f, 0f) : new Vector3(0f, 0f, -10f),
-                    space == BoxSpace.WorldXZ ? Quaternion.Euler(90f, 0f, 0f) : Quaternion.identity);
+            targetCamera.transform.SetPositionAndRotation(
+                space == BoxSpace.WorldXZ ? new Vector3(0f, 20f, 0f) : new Vector3(0f, 0f, -10f),
+                space == BoxSpace.WorldXZ ? Quaternion.Euler(90f, 0f, 0f) : Quaternion.identity);
         }
 
         void SetSpace(BoxSpace next)

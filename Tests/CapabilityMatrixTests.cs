@@ -119,6 +119,61 @@ namespace MUD.Modules.Box.Renderer.Shader.Tests
                 Object.DestroyImmediate(material);
             }
         }
+
+        [Test]
+        public void OnEnable_Hides_When_Hidden_And_Restores_When_Visible()
+        {
+            var shader = UnityEngine.Shader.Find(BoxMaterial.ShaderName);
+            if (shader == null || !shader.isSupported) Assert.Ignore("MUD/SelectionBox/Rect shader required");
+
+            var host = new GameObject("ShaderSelectionBoxRendererEnableTest");
+            var boxGo = new GameObject("ShaderSelectionBoxRendererEnableTestBox");
+            var camGo = new GameObject("ShaderSelectionBoxRendererEnableTestCamera");
+            var r = host.AddComponent<ShaderSelectionBoxRenderer>();
+            var mr = boxGo.AddComponent<MeshRenderer>();
+            var cam = camGo.AddComponent<Camera>();
+            cam.orthographic = true;
+            cam.orthographicSize = 5f;
+            cam.transform.position = new Vector3(0f, 0f, -10f);
+            var material = new Material(shader);
+            mr.sharedMaterial = material;
+            mr.enabled = true;
+            try
+            {
+                var t = typeof(ShaderSelectionBoxRenderer);
+                t.GetField("targetCamera", PrivateInstance).SetValue(r, cam);
+                t.GetField("boxRenderer", PrivateInstance).SetValue(r, mr);
+                t.GetField("boxMaterial", PrivateInstance).SetValue(r, material);
+                var onEnable = t.GetMethod("OnEnable", PrivateInstance);
+                var onDisable = t.GetMethod("OnDisable", PrivateInstance);
+
+                // Default snapshot is hidden: enabling the component must hide the MeshRenderer.
+                onEnable.Invoke(r, null);
+                Assert.IsFalse(mr.enabled, "hidden snapshot must disable the MeshRenderer on enable");
+
+                r.Apply(new BoxSnapshot
+                {
+                    Rect = new BoxRectData { State = BoxState.Dragging, Space = BoxSpace.Screen, Rect = new Rect(0f, 0f, 100f, 100f) },
+                    Style = BoxStyle.DefaultScreen,
+                    Layering = BoxLayering.Default,
+                });
+                Assert.IsTrue(mr.enabled);
+
+                // Disabling the component restores the MeshRenderer, so re-enabling while the box is
+                // still visible must make it visible again without waiting for another Apply.
+                onDisable.Invoke(r, null);
+                Assert.IsFalse(mr.enabled);
+                onEnable.Invoke(r, null);
+                Assert.IsTrue(mr.enabled, "re-enabling while visible must restore the MeshRenderer");
+            }
+            finally
+            {
+                Object.DestroyImmediate(host);
+                Object.DestroyImmediate(boxGo);
+                Object.DestroyImmediate(camGo);
+                Object.DestroyImmediate(material);
+            }
+        }
     }
 }
 

@@ -1,8 +1,49 @@
 # MUD.Modules.Box.Renderer.Shader
 
-Single-pass quad + material renderer. Fill and inside-stroke are composited in one fragment shader draw.
+Single-pass quad + material backend for `IBoxRenderer` / `BoxSnapshot`. Fill and inside-stroke are composited in one fragment shader draw (`MUD/SelectionBox/Rect`).
 
-![Demo](Documentation~/screenshot.png)
+![Shader Renderer Demo](Documentation~/screenshot.png)
+
+## Requirements
+
+- Unity **2022.3 LTS** or newer.
+- [`com.mud.modules.box.core`](https://github.com/MUDV587/com.mud.modules.box.core) 0.2.0
+- URP is recommended (the main subshader targets `UniversalPipeline`; a minimal built-in fallback pass exists without dash/corner support).
+
+## Installation
+
+### Package Manager (Git URL)
+
+1. Open **Window > Package Manager**.
+2. Click **+**.
+3. Choose **Add package from git URL...**.
+4. Enter:
+
+```text
+https://github.com/MUDV587/com.mud.modules.box.renderer.shader.git#v0.1.1
+```
+
+### manifest.json
+
+Add this entry to `Packages/manifest.json`:
+
+```json
+"com.mud.modules.box.renderer.shader": "https://github.com/MUDV587/com.mud.modules.box.renderer.shader.git#v0.1.1"
+```
+
+## Usage
+
+Add `ShaderSelectionBoxRenderer` to a GameObject, assign a `MeshRenderer` (`boxRenderer`) and a material using the `MUD/SelectionBox/Rect` shader (`boxMaterial`), then pass the component to a driver:
+
+```csharp
+using MUD.Modules.Box.Renderer.Shader;
+using MUD.Modules.SelectionBox;
+
+var renderer = gameObject.AddComponent<ShaderSelectionBoxRenderer>();
+driver.SetRenderer(renderer); // SelectionBoxDriver from com.mud.modules.selectionbox.core
+```
+
+Assign `targetCamera` (falls back to `Camera.main`), `worldY` and `screenDistance` as needed. Each renderer creates its own runtime material instance from `boxMaterial`, so several boxes can share the same material asset.
 
 ## Supported features
 
@@ -23,7 +64,7 @@ Single-pass quad + material renderer. Fill and inside-stroke are composited in o
 
 ## Notes and limits
 
-- Requires `targetCamera`, a `MeshRenderer` and a material using the `MUD/SelectionBox/Rect` shader (URP; a minimal built-in fallback pass exists but has no dash/corner support).
+- Requires a camera (`targetCamera`, falling back to `Camera.main`), a `MeshRenderer` and a material using the `MUD/SelectionBox/Rect` shader (URP; a minimal built-in fallback pass exists but has no dash/corner support).
 - Stroke width and dash lengths use pixels-per-unit at the rect center; on a strongly tilted `WorldXZ` plane screen-pixel thickness varies slightly across a large rect.
 - Visibility: `Apply` sets visibility from `snapshot.IsVisible`. `SetVisible(false)` hides until the next `Apply`; `SetVisible(true)` cannot show a hidden snapshot.
 - Each renderer creates a runtime material instance from `boxMaterial`, so several boxes can share the same material asset.
@@ -31,4 +72,8 @@ Single-pass quad + material renderer. Fill and inside-stroke are composited in o
 
 ## Sample
 
-`RenderShaderDemo` toggles spaces, fill/stroke, line modes, corner radius, stroke offset, dash shape, orders and dash animation on an orthographic camera.
+`RenderShaderDemo` (in `Samples~/RenderShaderDemo`) is a renderer-only demo: hidden by default, left-drag creates up to eight recycled boxes, and the panel toggles `Space`, fill/stroke, colors, line modes, dash controls, caps, corner radius, stroke offset, orders and dash animation on an orthographic camera.
+
+## License
+
+MIT. See [LICENSE](./LICENSE).
